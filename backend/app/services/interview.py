@@ -6,7 +6,7 @@ from app.models.qa_item import QAItem
 from app.models.report import Report
 from app.services.resume import extract_text_from_pdf
 from app.services.llm import generate_question, evaluate_interview
-
+from app.services.rag import retrieve_relevant_chunks
 
 class InterviewNotFoundError(Exception):
     pass
@@ -24,12 +24,21 @@ def start_interview(db: Session, user_id: int, pdf_bytes: bytes, role: str) -> d
     # 1. PDF se text extract karein (raises ResumeProcessingError on failure)
     resume_text = extract_text_from_pdf(pdf_bytes)
 
+    # RAG: Resume aur role ke hisab se top 3 reference topics nikalein
+    retrieved_chunks = retrieve_relevant_chunks(
+        role=role,
+        resume_text=resume_text,
+        history=[],
+        top_k=3,
+    )
+
     # 2. Pehla question generate karein (raises LLMServiceError on failure)
     first_question = generate_question(
         role=role,
         resume_text=resume_text,
         history=[],
         question_number=1,
+        retrieved_chunks=retrieved_chunks,
     )
 
     # 3. Session aur Q1 database mein save karein
@@ -129,11 +138,18 @@ def submit_answer(db: Session, user_id: int, session_id: int, answer_text: str) 
 
     # Agar < 5 hai, toh agla question generate karein
     next_q_num = current_q_num + 1
+    retrieved_chunks = retrieve_relevant_chunks(
+        role=session.role,
+        resume_text=session.resume_text,
+        history=history,
+        top_k=3,
+    )
     next_question_text = generate_question(
         role=session.role,
         resume_text=session.resume_text,
         history=history,
         question_number=next_q_num,
+        retrieved_chunks=retrieved_chunks,
     )
 
     next_qa = QAItem(

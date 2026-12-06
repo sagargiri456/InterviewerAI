@@ -7,6 +7,9 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str
     DEBUG: bool = False
     DEFAULT_MODEL: str
+    CHROMA_PATH: str = str(Path(__file__).resolve().parent.parent / "chroma_db")
+    COLLECTION_NAME: str = "role_knowledge" 
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
     model_config = SettingsConfigDict(
         env_file=Path(__file__).with_name(".env"),
         extra="ignore",
