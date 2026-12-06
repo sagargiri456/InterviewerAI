@@ -20,7 +20,7 @@ class InterviewNotCompletedError(Exception):
     pass
 
 
-def start_interview(db: Session, pdf_bytes: bytes, role: str) -> dict:
+def start_interview(db: Session, user_id: int, pdf_bytes: bytes, role: str) -> dict:
     # 1. PDF se text extract karein (raises ResumeProcessingError on failure)
     resume_text = extract_text_from_pdf(pdf_bytes)
 
@@ -34,6 +34,7 @@ def start_interview(db: Session, pdf_bytes: bytes, role: str) -> dict:
 
     # 3. Session aur Q1 database mein save karein
     session = InterviewSession(
+        user_id=user_id,
         role=role,
         resume_text=resume_text,
         status="in_progress",
@@ -59,8 +60,14 @@ def start_interview(db: Session, pdf_bytes: bytes, role: str) -> dict:
     }
 
 
-def submit_answer(db: Session, session_id: int, answer_text: str) -> dict:
-    session = db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
+def submit_answer(db: Session, user_id: int, session_id: int, answer_text: str) -> dict:
+    session = 
+        db.query(InterviewSession)
+        .filter(
+            InterviewSession.id == session_id
+            InterviewSession.user_id==user_id
+            )
+        .first()
     if not session:
         raise InterviewNotFoundError("Interview session not found.")
 
@@ -146,14 +153,26 @@ def submit_answer(db: Session, session_id: int, answer_text: str) -> dict:
     }
 
 
-def get_interview_details(db: Session, session_id: int) -> InterviewSession:
-    session = db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
+def get_interview_details(db: Session, user_id: int, session_id: int) -> InterviewSession:
+    session = 
+        db.query(InterviewSession)
+        .filter(
+            InterviewSession.id == session_id
+            InterviewSession.user_id == user_id    
+            )
+        .first()
     if not session:
         raise InterviewNotFoundError("Interview session not found.")
     return session
 
-def get_interview_report(db: Session, session_id: int) -> dict:
-    session = db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
+def get_interview_report(db: Session, user_id: int, session_id: int) -> dict:
+    session = 
+        db.query(InterviewSession)
+        .filter(
+            InterviewSession.id == session_id
+            InterviewSession.user_id == user_id
+            )
+        .first()
     if not session:
         raise InterviewNotFoundError("Interview session not found.")
 
@@ -166,3 +185,22 @@ def get_interview_report(db: Session, session_id: int) -> dict:
         "strengths": json.loads(session.report.strengths),
         "improvements": json.loads(session.report.improvements),
     }
+
+def list_user_interviews(db: Session, user_id: int) -> list[dict]:
+    sessions = (
+        db.query(InterviewSession)
+        .filter(InterviewSession.user_id == user_id)
+        .order_by(InterviewSession.created_at.desc())
+        .all()
+    )
+
+    return [
+        {
+            "id": s.id,
+            "role": s.role,
+            "status": s.status,
+            "created_at": s.created_at,
+            "overall_score": s.report.overall_score if s.report else None,
+        }
+        for s in sessions
+    ]

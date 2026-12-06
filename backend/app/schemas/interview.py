@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Literal, Optional, List
 from pydantic import BaseModel, Field
-
+from datetime import datetime
 
 class AllowedRole(str, Enum):
     python_developer = "python_developer"
@@ -39,3 +39,11 @@ class InterviewDetailResponse(BaseModel):
     status: str
     current_question_number: int
     qa_items: List[QAItemOut]
+
+
+class InterviewHistoryItem(BaseModel):
+    id: int
+    role: str
+    status: str
+    created_at: datetime
+    overall_score: Optional[int] = None

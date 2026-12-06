@@ -8,6 +8,7 @@ from app.schemas.interview import (
     SubmitAnswerRequest,
     SubmitAnswerResponse,
     InterviewDetailResponse,
+    InterviewHistoryItem
     QAItemOut,
 )
 from app.services.interview import (
@@ -15,6 +16,7 @@ from app.services.interview import (
     submit_answer,
     get_interview_details,
     get_interview_report,
+    list_user_interviews
     InterviewNotFoundError,
     InterviewAlreadyCompletedError,
     InterviewNotCompletedError,
@@ -31,6 +33,12 @@ router = APIRouter(prefix="/interviews", tags=["Interviews"])
 
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
 
+@router.get("", response_model=list[InterviewHistoryItem])
+def read_user_interviews(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return list_user_interviews(db=db, user_id=current_user.id)
 
 @router.post("", response_model=StartInterviewResponse, status_code=status.HTTP_201_CREATED)
 async def create_interview(
@@ -64,9 +72,9 @@ async def create_interview(
 
 
 @router.get("/{session_id}", response_model=InterviewDetailResponse)
-def read_interview(session_id: int, db: Session = Depends(get_db)):
+def read_interview(session_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user),):
     try:
-        session = get_interview_details(db=db, session_id=session_id)
+        session = get_interview_details(db=db, user_id=current_user.id, session_id=session_id)
         sorted_qa = sorted(session.qa_items, key=lambda x: x.question_number)
         return InterviewDetailResponse(
             id=session.id,
@@ -91,6 +99,7 @@ def post_answer(
     session_id: int,
     payload: SubmitAnswerRequest,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     if not payload.answer_text.strip():
         raise HTTPException(
@@ -100,7 +109,9 @@ def post_answer(
 
     try:
         result = submit_answer(
-            db=db, session_id=session_id, answer_text=payload.answer_text
+            db=db, session_id=session_id,
+            user_id=current_user.id,
+            answer_text=payload.answer_text
         )
         return result
     except InterviewNotFoundError as e:
@@ -114,9 +125,9 @@ def post_answer(
 
 
 @router.get("/{session_id}/report", response_model=ReportResponse)
-def read_interview_report(session_id: int, db: Session = Depends(get_db)):
+def read_interview_report(session_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
-        report_data = get_interview_report(db=db, session_id=session_id)
+        report_data = get_interview_report(db=db, user_id=current_user.id, session_id=session_id)
         return report_data
     except InterviewNotFoundError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))

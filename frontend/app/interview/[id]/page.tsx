@@ -4,6 +4,7 @@ import React, { useEffect, useState, FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import QuestionCard from "@/components/QuestionCard";
 import { getInterview, submitAnswer, ApiError } from "@/lib/api";
+import AuthGuard from "@/components/AuthGuard";
 
 export default function InterviewPage() {
   const params = useParams();
@@ -124,7 +125,8 @@ export default function InterviewPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-100 py-10 px-4">
+    <AuthGuard>
+      <main className="min-h-screen bg-gray-100 py-10 px-4">
       <div className="max-w-2xl mx-auto space-y-4">
         <div className="flex justify-between items-center px-1">
           <h1 className="text-xl font-bold text-gray-900">InterviewerAI</h1>
@@ -145,5 +147,6 @@ export default function InterviewPage() {
         />
       </div>
     </main>
+    </AuthGuard>
   );
 }

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getReport, ReportResponse, ApiError } from "@/lib/api";
+import AuthGuard from "@/components/AuthGuard";
 
 export default function ReportPage() {
   const params = useParams();
@@ -89,7 +90,8 @@ export default function ReportPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-100 py-10 px-4">
+    <AuthGuard>
+        <main className="min-h-screen bg-gray-100 py-10 px-4">
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Header & Overall Score */}
         <div className="bg-white rounded-xl shadow-md p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -178,5 +180,6 @@ export default function ReportPage() {
         </div>
       </div>
     </main>
+    </AuthGuard>
   );
 }

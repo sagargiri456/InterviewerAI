@@ -8,8 +8,7 @@ class InterviewSession(Base):
     __tablename__ = "interview_sessions"
 
     id = Column(Integer, primary_key=True, index=True)
-    # Phase 3 (Auth) tak user_id nullable rahega
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     role = Column(String, nullable=False)  # e.g., python_developer, react_developer, fullstack_developer
     resume_text = Column(Text, nullable=False)
     status = Column(String, default="in_progress", nullable=False)  # in_progress or completed

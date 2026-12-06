@@ -1,3 +1,4 @@
+import { getToken, clearToken } from "./auth";
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
 
@@ -42,6 +43,25 @@ export interface ReportResponse {
   strengths: string[];
   improvements: string[];
 }
+//Auth types
+export interface UserResponse {
+  id: number;
+  email: string;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+}
+
+// InterviewHistory type
+export interface InterviewHistoryItem {
+  id: number;
+  role: string;
+  status: "in_progress" | "completed";
+  created_at: string;
+  overall_score: number | null;
+}
 
 // --- Consistent Custom Error Class ---
 
@@ -57,10 +77,32 @@ export class ApiError extends Error {
   }
 }
 
+// --- Auth Header Helper ---
+function getAuthHeaders(extraHeaders: Record<string, string> = {}): Record<string, string> {
+  const token = getToken();
+  if (token) {
+    return {
+      ...extraHeaders,
+      Authorization: `Bearer ${token}`,
+    };
+  }
+  return extraHeaders;
+}
+
 // --- Core Fetch Helper ---
 
-async function handleResponse<T>(response: Response): Promise<T> {
+async function handleResponse<T>(
+  response: Response,
+  redirectOn401: boolean = true
+): Promise<T> {
   if (!response.ok) {
+    if (response.status === 401 && redirectOn401 && typeof window !== "undefined") {
+      clearToken();
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
+    }
+
     let detail = "Something went wrong. Please try again.";
     try {
       const errorData = await response.json();
@@ -71,7 +113,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
             : JSON.stringify(errorData.detail);
       }
     } catch {
-      // Agar response JSON nahi hai toh default message use karein
+      // Ignore JSON parse error
     }
     throw new ApiError(response.status, detail);
   }
@@ -109,6 +151,7 @@ export async function startInterview(
   // browser automatically boundary ke saath multipart/form-data set karta hai.
   const res = await safeFetch(`${API_BASE_URL}/interviews`, {
     method: "POST",
+    headers: getAuthHeaders(),
     body: formData,
   });
 
@@ -128,9 +171,7 @@ export async function submitAnswer(
 ): Promise<SubmitAnswerResponse> {
   const res = await safeFetch(`${API_BASE_URL}/interviews/${sessionId}/answers`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: getAuthHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ answer_text: answerText }),
   });
 
@@ -140,6 +181,48 @@ export async function submitAnswer(
 export async function getReport(
   sessionId: number | string
 ): Promise<ReportResponse> {
-  const res = await safeFetch(`${API_BASE_URL}/interviews/${sessionId}/report`);
+  const res = await safeFetch(`${API_BASE_URL}/interviews/${sessionId}/report`, {
+    headers: getAuthHeaders(),
+  });
   return handleResponse<ReportResponse>(res);
+}
+
+// --- Auth API Functions ---
+export async function signupUser(
+  email: string,
+  password: string
+): Promise<UserResponse> {
+  const res = await safeFetch(`${API_BASE_URL}/auth/signup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  return handleResponse<UserResponse>(res, false);
+}
+
+export async function loginUser(
+  email: string,
+  password: string
+): Promise<TokenResponse> {
+  const res = await safeFetch(`${API_BASE_URL}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  return handleResponse<TokenResponse>(res, false);
+}
+
+export async function getCurrentUser(): Promise<UserResponse> {
+  const res = await safeFetch(`${API_BASE_URL}/auth/me`, {
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<UserResponse>(res);
+}
+
+// Helper function to get the Interview History from the backend.
+export async function getInterviewHistory(): Promise<InterviewHistoryItem[]> {
+  const res = await safeFetch(`${API_BASE_URL}/interviews`, {
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<InterviewHistoryItem[]>(res);
 }
