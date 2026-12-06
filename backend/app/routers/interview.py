@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -28,7 +28,7 @@ from app.services.llm import LLMServiceError
 
 
 from app.schemas.report import ReportResponse
-
+from app.core.limiter import limiter
 
 
 router = APIRouter(prefix="/interviews", tags=["Interviews"])
@@ -43,7 +43,9 @@ def read_user_interviews(
     return list_user_interviews(db=db, user_id=current_user.id)
 
 @router.post("", response_model=StartInterviewResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/hour")
 async def create_interview(
+    request: Request,
     resume: UploadFile = File(...),
     role: AllowedRole = Form(...),
     db: Session = Depends(get_db),

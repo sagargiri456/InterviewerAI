@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     CHROMA_PATH: str = str(Path(__file__).resolve().parent.parent / "chroma_db")
     COLLECTION_NAME: str = "role_knowledge" 
     EMBEDDING_MODEL: str = "text-embedding-3-small"
+    ENVIRONMENT: str = "development"
+    JWT_SECRET_KEY: str = ""
+    ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
     model_config = SettingsConfigDict(
         env_file=Path(__file__).with_name(".env"),
         extra="ignore",
