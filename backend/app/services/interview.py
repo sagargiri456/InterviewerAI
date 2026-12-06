@@ -69,16 +69,23 @@ def start_interview(db: Session, user_id: int, pdf_bytes: bytes, role: str) -> d
     }
 
 
-def submit_answer(db: Session, user_id: int, session_id: int, answer_text: str) -> dict:
-    session = 
+def _get_user_session(db: Session, user_id: int, session_id: int) -> InterviewSession:
+    """Fetch an interview session owned by the given user or raise InterviewNotFoundError."""
+    session = (
         db.query(InterviewSession)
         .filter(
-            InterviewSession.id == session_id
-            InterviewSession.user_id==user_id
-            )
+            InterviewSession.id == session_id,
+            InterviewSession.user_id == user_id,
+        )
         .first()
+    )
     if not session:
         raise InterviewNotFoundError("Interview session not found.")
+    return session
+
+
+def submit_answer(db: Session, user_id: int, session_id: int, answer_text: str) -> dict:
+    session = _get_user_session(db=db, user_id=user_id, session_id=session_id)
 
     if session.status == "completed":
         raise InterviewAlreadyCompletedError("This interview is already completed.")
@@ -170,27 +177,10 @@ def submit_answer(db: Session, user_id: int, session_id: int, answer_text: str) 
 
 
 def get_interview_details(db: Session, user_id: int, session_id: int) -> InterviewSession:
-    session = 
-        db.query(InterviewSession)
-        .filter(
-            InterviewSession.id == session_id
-            InterviewSession.user_id == user_id    
-            )
-        .first()
-    if not session:
-        raise InterviewNotFoundError("Interview session not found.")
-    return session
+    return _get_user_session(db=db, user_id=user_id, session_id=session_id)
 
 def get_interview_report(db: Session, user_id: int, session_id: int) -> dict:
-    session = 
-        db.query(InterviewSession)
-        .filter(
-            InterviewSession.id == session_id
-            InterviewSession.user_id == user_id
-            )
-        .first()
-    if not session:
-        raise InterviewNotFoundError("Interview session not found.")
+    session = _get_user_session(db=db, user_id=user_id, session_id=session_id)
 
     if session.status != "completed" or not session.report:
         raise InterviewNotCompletedError("Interview is not completed yet.")

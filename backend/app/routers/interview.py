@@ -2,13 +2,15 @@ from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, s
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.user import User
+from app.core.deps import get_current_user
 from app.schemas.interview import (
     AllowedRole,
     StartInterviewResponse,
     SubmitAnswerRequest,
     SubmitAnswerResponse,
     InterviewDetailResponse,
-    InterviewHistoryItem
+    InterviewHistoryItem,
     QAItemOut,
 )
 from app.services.interview import (
@@ -16,7 +18,7 @@ from app.services.interview import (
     submit_answer,
     get_interview_details,
     get_interview_report,
-    list_user_interviews
+    list_user_interviews,
     InterviewNotFoundError,
     InterviewAlreadyCompletedError,
     InterviewNotCompletedError,
@@ -45,6 +47,7 @@ async def create_interview(
     resume: UploadFile = File(...),
     role: AllowedRole = Form(...),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     # Content-Type check (415 Unsupported Media Type)
     if resume.content_type != "application/pdf":
@@ -63,7 +66,9 @@ async def create_interview(
         )
 
     try:
-        result = start_interview(db=db, pdf_bytes=pdf_bytes, role=role.value)
+        result = start_interview(
+            db=db, user_id=current_user.id, pdf_bytes=pdf_bytes, role=role.value
+        )
         return result
     except ResumeProcessingError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

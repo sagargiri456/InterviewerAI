@@ -3,7 +3,7 @@ from app.config import settings
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
 from app.models import *  # Models ko register karne ke liye import zaroori hai
-from app.routers import interview, auth
+from app.routers import interview, auth, voice
 
 
 # Startup par saari tables create karein
@@ -27,6 +27,7 @@ app.add_middleware(
 
 app.include_router(auth.router, prefix="/api")
 app.include_router(interview.router, prefix="/api")
+app.include_router(voice.router, prefix="/api")
 
 @app.get("/")
 async def root():

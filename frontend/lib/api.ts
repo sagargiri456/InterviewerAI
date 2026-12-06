@@ -16,6 +16,10 @@ export interface StartInterviewResponse {
   question: string;
 }
 
+export interface TranscribeResponse {
+  transcript: string;
+}
+
 export interface QAItem {
   question_number: number;
   question_text: string;
@@ -124,7 +128,11 @@ async function handleResponse<T>(
 async function safeFetch(url: string, options?: RequestInit): Promise<Response> {
   try {
     return await fetch(url, options);
-  } catch {
+  } catch (err) {
+    // Allow intentional request cancellations (e.g. AbortController cleanup) to propagate
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
     throw new ApiError(
       0,
       "Unable to connect to the server. Please check if the backend is running."
@@ -161,7 +169,9 @@ export async function startInterview(
 export async function getInterview(
   sessionId: number | string
 ): Promise<InterviewDetailResponse> {
-  const res = await safeFetch(`${API_BASE_URL}/interviews/${sessionId}`);
+  const res = await safeFetch(`${API_BASE_URL}/interviews/${sessionId}`,{
+    headers:getAuthHeaders()
+  });
   return handleResponse<InterviewDetailResponse>(res);
 }
 
@@ -225,4 +235,51 @@ export async function getInterviewHistory(): Promise<InterviewHistoryItem[]> {
     headers: getAuthHeaders(),
   });
   return handleResponse<InterviewHistoryItem[]>(res);
+}
+
+export async function transcribeAudio(
+  audioBlob: Blob,
+  filename: string = "recording.webm"
+): Promise<TranscribeResponse> {
+  const formData = new FormData();
+  formData.append("audio", audioBlob, filename);
+
+  const res = await safeFetch(`${API_BASE_URL}/voice/transcribe`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: formData,
+  });
+
+  return handleResponse<TranscribeResponse>(res);
+}
+
+export async function synthesizeSpeech(
+  text: string,
+  signal?: AbortSignal
+): Promise<Blob> {
+  const res = await safeFetch(`${API_BASE_URL}/voice/speak`, {
+    method: "POST",
+    headers: getAuthHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ text }),
+    signal,
+  });
+
+  if (!res.ok) {
+    if (res.status === 401 && typeof window !== "undefined") {
+      clearToken();
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
+    }
+    let detail = "Failed to generate speech audio.";
+    try {
+      const errorData = await res.json();
+      if (errorData?.detail) detail = errorData.detail;
+    } catch {
+      // Ignore JSON parse error
+    }
+    throw new ApiError(res.status, detail);
+  }
+
+  return res.blob();
 }
