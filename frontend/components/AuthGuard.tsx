@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import { Loader2, LogOut, History, Plus, Sparkles } from "lucide-react";
 import { isAuthenticated, clearToken } from "@/lib/auth";
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
@@ -25,37 +26,68 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (!checked) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <p className="text-gray-600 text-sm font-medium">Checking authentication...</p>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+        <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm text-sm text-slate-600 font-medium">
+          <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+          <span>Verifying session...</span>
+        </div>
       </div>
     );
   }
 
+  const isSetupActive = pathname === "/";
+  const isHistoryActive = pathname === "/history";
+
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col">
-      <header className="bg-white border-b border-gray-200 px-6 py-3">
-        <div className="max-w-4xl mx-auto flex justify-between items-center">
-          <Link href="/" className="text-lg font-bold text-gray-900">
-            InterviewerAI
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      <header className="sticky top-0 z-30 h-14 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto h-full flex justify-between items-center gap-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2.5 group focus:outline-none"
+          >
+            <span className="h-7 w-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-xs group-hover:bg-indigo-700 transition-colors">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <span className="text-base font-semibold tracking-tight text-slate-900">
+              InterviewerAI
+            </span>
           </Link>
-          <nav className="flex items-center gap-4 text-sm font-medium">
+
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-sm font-medium">
             <Link
               href="/"
-              className="text-gray-600 hover:text-blue-600 transition-colors"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+                isSetupActive
+                  ? "bg-indigo-50 text-indigo-700"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
             >
-              New Interview
+              <Plus className="h-4 w-4" />
+              <span>New Interview</span>
             </Link>
+
             <Link
               href="/history"
-              className="text-gray-600 hover:text-blue-600 transition-colors"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+                isHistoryActive
+                  ? "bg-indigo-50 text-indigo-700"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
             >
-              History
+              <History className="h-4 w-4" />
+              <span>History</span>
             </Link>
+
+            <div className="h-4 w-px bg-slate-200 mx-1 hidden sm:block" />
+
             <button
+              type="button"
               onClick={handleLogout}
-              className="py-1.5 px-3 rounded-md bg-gray-100 text-gray-700 hover:bg-red-50 hover:text-red-600 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
             >
-              Logout
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Logout</span>
             </button>
           </nav>
         </div>

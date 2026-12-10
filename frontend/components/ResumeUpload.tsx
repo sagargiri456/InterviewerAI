@@ -1,6 +1,7 @@
 "use client";
 
 import React, { ChangeEvent } from "react";
+import { CheckCircle2, FileText, UploadCloud } from "lucide-react";
 
 interface ResumeUploadProps {
   file: File | null;
@@ -50,39 +51,60 @@ export default function ResumeUpload({
 
   return (
     <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="block text-sm font-medium text-slate-900">
+          Resume
+        </span>
+        <span className="text-xs font-mono text-slate-400">PDF up to 5MB</span>
+      </div>
+
       <label
         htmlFor="resume-upload"
-        className="block text-sm font-medium text-gray-700"
+        className={`group flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-7 text-center transition-all ${
+          disabled
+            ? "border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed"
+            : file
+            ? "border-indigo-300 bg-indigo-50/40 hover:border-indigo-400 cursor-pointer"
+            : "border-slate-200 bg-slate-50/60 hover:border-indigo-400 hover:bg-indigo-50/30 cursor-pointer"
+        }`}
       >
-        Upload Resume (PDF, max 5 MB)
-      </label>
-
-      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-500 transition-colors bg-gray-50">
         <input
           id="resume-upload"
           type="file"
           accept=".pdf,application/pdf"
           onChange={handleFileChange}
           disabled={disabled}
-          className="block w-full text-sm text-gray-600
-            file:mr-4 file:py-2 file:px-4
-            file:rounded-md file:border-0
-            file:text-sm file:font-semibold
-            file:bg-blue-600 file:text-white
-            hover:file:bg-blue-700
-            disabled:opacity-50 cursor-pointer"
+          className="sr-only"
         />
 
-        {file ? (
-          <p className="mt-3 text-sm text-green-700 font-medium">
-            Selected: {file.name} ({(file.size / 1024).toFixed(1)} KB)
-          </p>
-        ) : (
-          <p className="mt-2 text-xs text-gray-500">
-            Text-based PDF resumes work best (scanned images are not supported).
-          </p>
+        <div
+          className={`mb-3 flex h-10 w-10 items-center justify-center rounded-lg border transition-colors ${
+            file
+              ? "border-indigo-200 bg-white text-indigo-600 shadow-xs"
+              : "border-slate-200 bg-white text-slate-500 group-hover:border-indigo-200 group-hover:text-indigo-600 shadow-xs"
+          }`}
+        >
+          <UploadCloud className="h-5 w-5" />
+        </div>
+
+        <p className="text-sm font-medium text-slate-900">
+          {file ? "Click to replace resume PDF" : "Click to upload your resume"}
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          Text-based PDFs work best (scanned image PDFs are not supported)
+        </p>
+
+        {file && (
+          <div className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">
+            <FileText className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate max-w-[220px] sm:max-w-xs">{file.name}</span>
+            <span className="font-mono text-emerald-600 shrink-0">
+              ({(file.size / 1024).toFixed(1)} KB)
+            </span>
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+          </div>
         )}
-      </div>
+      </label>
     </div>
   );
 }

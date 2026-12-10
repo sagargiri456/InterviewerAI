@@ -2,6 +2,15 @@
 
 import React, { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  Code2,
+  Layers,
+  Loader2,
+  Terminal,
+} from "lucide-react";
 import ResumeUpload from "@/components/ResumeUpload";
 import { startInterview, AllowedRole, ApiError } from "@/lib/api";
 import AuthGuard from "@/components/AuthGuard";
@@ -23,6 +32,12 @@ const ROLES: { value: AllowedRole; label: string; description: string }[] = [
     description: "End-to-end web architecture, frontend UI, backend APIs, and SQL",
   },
 ];
+
+const ROLE_ICONS: Record<AllowedRole, React.ComponentType<{ className?: string }>> = {
+  python_developer: Terminal,
+  react_developer: Code2,
+  fullstack_developer: Layers,
+};
 
 export default function SetupPage() {
   const router = useRouter();
@@ -62,76 +77,122 @@ export default function SetupPage() {
 
   return (
     <AuthGuard>
-      <main className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
-        <div className="max-w-xl w-full bg-white rounded-xl shadow-md p-8 space-y-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">InterviewerAI</h1>
-            <p className="text-sm text-gray-600 mt-1">
-              Upload your resume and select a role to start a 5-question AI mock interview.
+      <main className="py-10 sm:py-14 px-4">
+        <div className="max-w-2xl mx-auto space-y-6">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-mono font-medium text-slate-600 shadow-xs">
+              <span>5 Questions</span>
+              <span className="text-slate-300">•</span>
+              <span>Voice + Text</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+              Configure your mock interview
+            </h1>
+            <p className="text-sm text-slate-600">
+              Select your target engineering role and upload your resume to generate tailored technical questions.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Role Selection */}
-            <div className="space-y-3">
-              <label className="block text-sm font-medium text-gray-700">
-                Select Target Role
-              </label>
-              <div className="grid grid-cols-1 gap-3">
-                {ROLES.map((role) => {
-                  const isSelected = selectedRole === role.value;
-                  return (
-                    <button
-                      key={role.value}
-                      type="button"
-                      disabled={isLoading}
-                      onClick={() => {
-                        setSelectedRole(role.value);
-                        setError(null);
-                      }}
-                      className={`text-left p-4 rounded-lg border transition-all ${
-                        isSelected
-                          ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600"
-                          : "border-gray-200 hover:border-gray-300 bg-white"
-                      } disabled:opacity-50`}
-                    >
-                      <div className="font-semibold text-gray-900">{role.label}</div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        {role.description}
-                      </div>
-                    </button>
-                  );
-                })}
+          <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 sm:p-8">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Role Selection */}
+              <div className="space-y-3">
+                <label className="block text-sm font-medium text-slate-900">
+                  Target Role
+                </label>
+                <div className="grid grid-cols-1 gap-3">
+                  {ROLES.map((role) => {
+                    const isSelected = selectedRole === role.value;
+                    const Icon = ROLE_ICONS[role.value];
+                    return (
+                      <button
+                        key={role.value}
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => {
+                          setSelectedRole(role.value);
+                          setError(null);
+                        }}
+                        className={`flex items-start justify-between gap-4 text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                          isSelected
+                            ? "border-indigo-600 bg-indigo-50/60 ring-4 ring-indigo-500/15"
+                            : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/60 bg-white"
+                        } disabled:opacity-50 disabled:cursor-not-allowed`}
+                      >
+                        <div className="flex items-start gap-3.5">
+                          <span
+                            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                              isSelected
+                                ? "border-indigo-200 bg-indigo-600 text-white"
+                                : "border-slate-200 bg-slate-50 text-slate-600"
+                            }`}
+                          >
+                            <Icon className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <div className="text-sm font-semibold text-slate-900">
+                              {role.label}
+                            </div>
+                            <div className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                              {role.description}
+                            </div>
+                          </div>
+                        </div>
+
+                        <span
+                          className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                            isSelected
+                              ? "border-indigo-600 bg-indigo-600 text-white"
+                              : "border-slate-300 bg-white"
+                          }`}
+                        >
+                          {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            {/* Resume Upload */}
-            <ResumeUpload
-              file={resumeFile}
-              onFileSelect={setResumeFile}
-              onValidationError={setError}
-              disabled={isLoading}
-            />
+              {/* Resume Upload */}
+              <ResumeUpload
+                file={resumeFile}
+                onFileSelect={setResumeFile}
+                onValidationError={setError}
+                disabled={isLoading}
+              />
 
-            {/* Error Alert */}
-            {error && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
-                {error}
-              </div>
-            )}
+              {/* Error Alert */}
+              {error && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
+                  <span>{error}</span>
+                </div>
+              )}
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-3 px-4 rounded-lg bg-blue-600 text-white font-semibold
-                hover:bg-blue-700 transition-colors disabled:bg-blue-400 disabled:cursor-not-allowed"
-            >
-              {isLoading
-                ? "Analyzing Resume & Preparing Question 1..."
-                : "Start Mock Interview"}
-            </button>
-          </form>
+              {/* Submit Button */}
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer shadow-xs"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Analyzing Resume & Preparing Question 1...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Start Mock Interview</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
         </div>
       </main>
     </AuthGuard>

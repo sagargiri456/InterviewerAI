@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { AlertCircle, ArrowLeft } from "lucide-react";
 import QuestionCard from "@/components/QuestionCard";
 import { getInterview, submitAnswer, ApiError } from "@/lib/api";
 import AuthGuard from "@/components/AuthGuard";
@@ -102,51 +103,88 @@ export default function InterviewPage() {
 
   if (isLoadingInitial) {
     return (
-      <main className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
-        <p className="text-gray-600 font-medium">Loading interview session...</p>
-      </main>
+      <AuthGuard>
+        <main className="py-8 sm:py-10 px-4">
+          <div className="max-w-3xl mx-auto space-y-5 animate-pulse">
+            <div className="flex justify-between items-center">
+              <div className="h-6 w-40 rounded-md bg-slate-200" />
+              <div className="h-6 w-28 rounded-full bg-slate-200" />
+            </div>
+            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+              <div className="flex justify-between">
+                <div className="h-5 w-28 rounded-full bg-slate-200" />
+                <div className="h-4 w-20 rounded bg-slate-200" />
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-slate-200" />
+            </div>
+            <div className="bg-white border border-slate-200 rounded-xl p-7 space-y-3">
+              <div className="h-4 w-24 rounded bg-slate-200" />
+              <div className="h-5 w-full rounded bg-slate-200" />
+              <div className="h-5 w-3/4 rounded bg-slate-200" />
+            </div>
+            <div className="bg-white border border-slate-200 rounded-xl h-56" />
+          </div>
+        </main>
+      </AuthGuard>
     );
   }
 
   if (loadError) {
     return (
-      <main className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-xl shadow-md p-6 text-center space-y-4">
-          <p className="text-red-600 font-medium">{loadError}</p>
-          <button
-            onClick={() => router.push("/")}
-            className="py-2 px-4 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
-          >
-            Back to Setup
-          </button>
-        </div>
-      </main>
+      <AuthGuard>
+        <main className="py-16 px-4 flex items-center justify-center">
+          <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl shadow-sm p-6 space-y-4">
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
+              <span>{loadError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => router.push("/")}
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back to Setup</span>
+            </button>
+          </div>
+        </main>
+      </AuthGuard>
     );
   }
 
   return (
     <AuthGuard>
-      <main className="min-h-screen bg-gray-100 py-10 px-4">
-      <div className="max-w-2xl mx-auto space-y-4">
-        <div className="flex justify-between items-center px-1">
-          <h1 className="text-xl font-bold text-gray-900">InterviewerAI</h1>
-          <span className="text-xs font-medium px-3 py-1 rounded-full bg-gray-200 text-gray-700 capitalize">
-            {role.replace("_", " ")}
-          </span>
-        </div>
+      <main className="py-8 sm:py-10 px-4">
+        <div className="max-w-3xl mx-auto space-y-5">
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+                Technical Interview Session
+              </h1>
+              <p className="text-xs font-mono text-slate-400 mt-0.5">
+                Session #{sessionId}
+              </p>
+            </div>
+            <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 capitalize shadow-xs">
+              {role.replace("_", " ")}
+            </span>
+          </div>
 
-        <QuestionCard
-          questionNumber={questionNumber}
-          totalQuestions={5}
-          questionText={questionText}
-          answerText={answerText}
-          onAnswerChange={setAnswerText}
-          onSubmit={handleAnswerSubmit}
-          isSubmitting={isSubmitting}
-          error={submitError}
-        />
-      </div>
-    </main>
+          <QuestionCard
+            questionNumber={questionNumber}
+            totalQuestions={5}
+            questionText={questionText}
+            answerText={answerText}
+            onAnswerChange={setAnswerText}
+            onSubmit={handleAnswerSubmit}
+            isSubmitting={isSubmitting}
+            error={submitError}
+          />
+        </div>
+      </main>
     </AuthGuard>
   );
 }

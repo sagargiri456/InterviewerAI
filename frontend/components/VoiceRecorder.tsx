@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { AlertCircle, Loader2, Mic, Square } from "lucide-react";
 import { transcribeAudio, ApiError } from "@/lib/api";
 
 interface VoiceRecorderProps {
@@ -137,31 +138,55 @@ export default function VoiceRecorder({
             type="button"
             onClick={startRecording}
             disabled={disabled || isTranscribing}
-            className="inline-flex items-center gap-2 py-2 px-4 rounded-lg border border-blue-600 text-blue-600 text-sm font-semibold hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 py-2 px-3.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs sm:text-sm font-medium hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs"
           >
-            <span>🎤</span>
-            <span>{isTranscribing ? "Transcribing..." : "Record Voice Answer"}</span>
+            {isTranscribing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+                <span>Transcribing...</span>
+              </>
+            ) : (
+              <>
+                <Mic className="h-4 w-4 text-indigo-600" />
+                <span>Record Voice Answer</span>
+              </>
+            )}
           </button>
         ) : (
           <button
             type="button"
             onClick={stopRecording}
-            className="inline-flex items-center gap-2 py-2 px-4 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors animate-pulse"
+            className="inline-flex items-center gap-2 py-2 px-3.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs sm:text-sm font-medium hover:bg-rose-100 transition-colors cursor-pointer"
           >
-            <span>⏹</span>
-            <span>Stop Recording ({formatTimer(secondsElapsed)})</span>
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600" />
+            </span>
+            <Square className="h-3.5 w-3.5 fill-rose-600 text-rose-600" />
+            <span>Stop Recording</span>
+            <span className="font-mono text-xs text-rose-600">
+              {formatTimer(secondsElapsed)}
+            </span>
           </button>
         )}
 
-        <span className="text-xs text-gray-500">
-          Speak your answer, then review/edit the transcribed text before submitting.
+        <span className="text-xs text-slate-400">
+          {isRecording
+            ? "Listening... click stop when finished"
+            : isTranscribing
+            ? "Converting speech to editable text..."
+            : "Speak or edit text directly"}
         </span>
       </div>
 
       {micError && (
-        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-          {micError}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"
+        >
+          <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-rose-600" />
+          <span>{micError}</span>
+        </div>
       )}
     </div>
   );
