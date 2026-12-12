@@ -11,6 +11,7 @@ import {
   Volume2,
 } from "lucide-react";
 import VoiceRecorder from "./VoiceRecorder";
+import AudioWaveform from "./AudioWaveform";
 import { synthesizeSpeech } from "@/lib/api";
 
 interface QuestionCardProps {
@@ -39,6 +40,8 @@ export default function QuestionCard({
   const [isLoadingAudio, setIsLoadingAudio] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [activeAudioElement, setActiveAudioElement] =
+    useState<HTMLAudioElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   // Track active TTS request ID & AbortController so React Strict Mode double-mounts
@@ -62,6 +65,7 @@ export default function QuestionCard({
     }
     setIsPlayingAudio(false);
     setIsLoadingAudio(false);
+    setActiveAudioElement(null);
   };
 
   const playQuestionAudio = async () => {
@@ -88,11 +92,16 @@ export default function QuestionCard({
 
       const audio = new Audio(url);
       audioRef.current = audio;
+      setActiveAudioElement(audio);
 
       audio.onplay = () => setIsPlayingAudio(true);
-      audio.onended = () => setIsPlayingAudio(false);
+      audio.onended = () => {
+        setIsPlayingAudio(false);
+        setActiveAudioElement(null);
+      };
       audio.onerror = () => {
         setIsPlayingAudio(false);
+        setActiveAudioElement(null);
         setAudioError("Could not play question audio.");
       };
 
@@ -200,6 +209,13 @@ export default function QuestionCard({
           {questionText}
         </h2>
 
+        <AudioWaveform
+          isActive={isPlayingAudio}
+          audioElement={activeAudioElement}
+          variant="indigo"
+          label="Speaking"
+        />
+
         {audioError && (
           <p className="text-xs text-slate-500 flex items-center gap-1.5">
             <Volume2 className="h-3.5 w-3.5 text-slate-400" />
@@ -248,10 +264,12 @@ export default function QuestionCard({
         )}
 
         <div className="bg-slate-50 border-t border-slate-200 px-5 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <VoiceRecorder
-            onTranscriptReady={handleTranscriptReady}
-            disabled={isSubmitting}
-          />
+          <div className="flex-1 min-w-0">
+            <VoiceRecorder
+              onTranscriptReady={handleTranscriptReady}
+              disabled={isSubmitting}
+            />
+          </div>
 
           <button
             type="submit"

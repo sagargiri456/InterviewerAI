@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { AlertCircle, Loader2, Mic, Square } from "lucide-react";
 import { transcribeAudio, ApiError } from "@/lib/api";
+import AudioWaveform from "./AudioWaveform";
 
 interface VoiceRecorderProps {
   onTranscriptReady: (transcript: string) => void;
@@ -17,6 +18,7 @@ export default function VoiceRecorder({
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
+  const [activeStream, setActiveStream] = useState<MediaStream | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -50,6 +52,7 @@ export default function VoiceRecorder({
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setActiveStream(stream);
       const mimeType = MediaRecorder.isTypeSupported("audio/webm")
         ? "audio/webm"
         : "";
@@ -69,6 +72,7 @@ export default function VoiceRecorder({
       mediaRecorder.onstop = async () => {
         // Mic hardware release karein taaki browser tab ka red dot band ho jaye
         stream.getTracks().forEach((track) => track.stop());
+        setActiveStream(null);
 
         const audioBlob = new Blob(audioChunksRef.current, {
           type: mediaRecorder.mimeType || "audio/webm",
@@ -121,6 +125,7 @@ export default function VoiceRecorder({
     ) {
       mediaRecorderRef.current.stop();
     }
+    setActiveStream(null);
     setIsRecording(false);
   };
 
@@ -178,6 +183,13 @@ export default function VoiceRecorder({
             : "Speak or edit text directly"}
         </span>
       </div>
+
+      <AudioWaveform
+        isActive={isRecording}
+        stream={activeStream}
+        variant="rose"
+        label="Listening"
+      />
 
       {micError && (
         <div
